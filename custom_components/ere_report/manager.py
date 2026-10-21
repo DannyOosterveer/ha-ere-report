@@ -9,7 +9,6 @@ import re
 from typing import Any
 
 from homeassistant.components import persistent_notification
-from homeassistant.components.http.auth import async_sign_path
 from homeassistant.components.recorder import get_instance
 from homeassistant.components.recorder.statistics import statistics_during_period
 from homeassistant.config_entries import ConfigEntry
@@ -77,7 +76,6 @@ SAVE_DELAY = 60
 # Statistics before the quarter, used to find the meter reading at its start.
 LOOKBACK = timedelta(days=14)
 STARTUP_CHECK_DELAY = 300
-DOWNLOAD_LINK_VALIDITY = timedelta(days=30)
 
 
 class EreReportManager:
@@ -463,7 +461,7 @@ class EreReportManager:
         }
         self._store.async_delay_save(self._data_to_save, 0)
         async_dispatcher_send(self.hass, self.signal)
-        self._notify_success(stem, year, quarter, data)
+        self._notify_success(year, quarter, data)
         event_data = dict(result)
         # Lets the logbook show the event on the "last report" sensor and device.
         if entity_id := er.async_get(self.hass).async_get_entity_id(
@@ -474,31 +472,23 @@ class EreReportManager:
         return result
 
     @callback
-    def _notify_success(
-        self, stem: str, year: int, quarter: int, data: ReportData
-    ) -> None:
-        links = {
-            suffix: async_sign_path(
-                self.hass,
-                f"/api/{DOMAIN}/{stem}.{suffix}",
-                DOWNLOAD_LINK_VALIDITY,
-            )
-            for suffix in ("xlsx", "csv")
-        }
+    def _notify_success(self, year: int, quarter: int, data: ReportData) -> None:
+        # Persistent notifications are visible to every user, so they carry no
+        # download link: the reports page signs a short-lived link for
+        # administrators on demand.
         if self.dutch:
             title = "ERE-laadrapport"
             summary = f"{data.meter_total:.2f} kWh, {len(data.sessions)} sessies."
-            all_reports = "Alle rapporten"
+            action = "Downloaden via ERE-rapporten"
         else:
             title = "ERE charging report"
             summary = f"{data.meter_total:.2f} kWh, {len(data.sessions)} sessions."
-            all_reports = "All reports"
+            action = "Download from ERE reports"
         persistent_notification.async_create(
             self.hass,
             (
                 f"**{self.charger_name} — Q{quarter} {year}**: {summary}\n\n"
-                f"[Download xlsx]({links['xlsx']}) · [Download csv]({links['csv']})"
-                f" · [{all_reports}](/{PANEL_URL})"
+                f"[{action}](/{PANEL_URL})"
             ),
             title=title,
             notification_id=f"{DOMAIN}_{self.entry.entry_id}_{year}q{quarter}",

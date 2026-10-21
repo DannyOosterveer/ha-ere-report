@@ -56,11 +56,11 @@ SERVICE_SCHEMA = vol.Schema(
 
 
 class ReportDownloadView(HomeAssistantView):
-    """Serve generated reports to administrators.
+    """Serve generated reports to administrators only.
 
-    The files hold the applicant's address and EAN code. Links in
-    notifications are signed by the system content user when a report is
-    created automatically, so system users are allowed as well.
+    The files hold the applicant's address and EAN code. The reports page
+    signs a short-lived link for an administrator on demand; nothing else
+    hands out links.
     """
 
     url = f"/api/{DOMAIN}/{{filename}}"
@@ -69,7 +69,7 @@ class ReportDownloadView(HomeAssistantView):
     async def get(self, request: web.Request, filename: str) -> web.StreamResponse:
         hass: HomeAssistant = request.app["hass"]
         user = request[KEY_HASS_USER]
-        if not (user.is_admin or user.system_generated):
+        if not user.is_admin:
             raise web.HTTPForbidden
         if not REPORT_FILENAME.fullmatch(filename):
             raise web.HTTPNotFound

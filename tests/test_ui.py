@@ -305,3 +305,39 @@ async def test_automatic_report_can_be_switched_off(
     # The quarter is noted, so switching on later does not report it after all.
     year, quarter = previous_quarter(dt_util.now().date())
     assert manager._last_auto_report == f"{year}Q{quarter}"
+
+
+async def test_notification_carries_no_download_link(
+    recorder_mock, hass: HomeAssistant, report_files
+) -> None:
+    """Notifications are shown to every user; the files are for admins only."""
+    hass.states.async_set(ENTITY, "1000.0", ATTRS)
+    entry = await setup_entry(hass)
+    year, quarter = previous_quarter(dt_util.now().date())
+    await entry.runtime_data.async_generate(year, quarter)
+    notifications = persistent_notification._async_get_or_create_notifications(hass)
+    [note] = [n for n in notifications.values() if n["title"] == "ERE charging report"]
+    assert f"/api/{DOMAIN}/" not in note["message"]
+    assert "authSig" not in note["message"]
+    assert f"](/{PANEL_URL})" in note["message"]
+
+
+async def test_download_refused_for_system_user(
+    recorder_mock,
+    hass: HomeAssistant,
+    hass_client_no_auth: ClientSessionGenerator,
+    report_files,
+) -> None:
+    """A link signed outside a request belongs to the system user: no access."""
+    from datetime import timedelta
+
+    from homeassistant.components.http.auth import async_sign_path
+
+    hass.states.async_set(ENTITY, "1000.0", ATTRS)
+    entry = await setup_entry(hass)
+    year, quarter = previous_quarter(dt_util.now().date())
+    result = await entry.runtime_data.async_generate(year, quarter)
+    name = Path(result["xlsx_path"]).name
+    signed = async_sign_path(hass, f"/api/{DOMAIN}/{name}", timedelta(minutes=5))
+    client = await hass_client_no_auth()
+    assert (await client.get(signed)).status == 403

@@ -89,7 +89,7 @@ Je vindt de rapporten op drie plekken:
 - **ERE-rapporten** in de zijbalk: alle rapporten met knoppen om ze te downloaden of te verwijderen,
   en per laadpunt een knop om een rapport voor een gekozen kwartaal te maken. De uitkomst of
   foutmelding verschijnt er direct onder. Een rapport opnieuw maken overschrijft het bestaande.
-- **Meldingen** (het belletje): na elk rapport een melding met downloadlinks. Als het automatische
+- **Meldingen** (het belletje): na elk rapport een melding met een link naar ERE-rapporten. Als het automatische
   kwartaalrapport mislukt, staat ook dat hier.
 - **Logboek**: na elk rapport een regel als "heeft het rapport Q3 2026 gemaakt: 805,12 kWh,
   37 sessies", gekoppeld aan wie of wat het rapport startte.
@@ -106,7 +106,7 @@ Op de eerste dag van een nieuw kwartaal om 09:00 maakt de integratie vanzelf het
 vorige kwartaal. Je krijgt dan:
 
 - een pushmelding op je telefoon via de Home Assistant-app; tik erop om het rapport te downloaden;
-- een melding onder het belletje in Home Assistant, met downloadlinks;
+- een melding onder het belletje in Home Assistant, met een link naar ERE-rapporten;
 - een regel in het logboek.
 
 Mislukt het rapport, dan krijg je daar op dezelfde manier een melding van.
