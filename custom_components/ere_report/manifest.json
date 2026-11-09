@@ -5,6 +5,9 @@
     "logbook",
     "mobile_app"
   ],
+  "categories": [
+    "energy.ev_charging"
+  ],
   "codeowners": [
     "@DannyOosterveer"
   ],
@@ -24,5 +27,5 @@
   "requirements": [
     "openpyxl>=3.1.0"
   ],
-  "version": "0.4.3"
+  "version": "0.4.4"
 }

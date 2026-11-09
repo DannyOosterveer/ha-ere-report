@@ -3,6 +3,7 @@
 # ERE Charging Report voor Home Assistant
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
+[![Home Assistant 2026.3+](https://img.shields.io/badge/Home%20Assistant-2026.3%2B-41BDF5.svg)](https://www.home-assistant.io/)
 [![Release](https://img.shields.io/github/v/release/DannyOosterveer/ha-ere-report)](https://github.com/DannyOosterveer/ha-ere-report/releases)
 
 Home Assistant-integratie die per kwartaal een rapport maakt van wat je laadpaal heeft geleverd,
@@ -37,12 +38,20 @@ integration is available in Dutch and English; the report language is a setting 
 
 ## Installatie
 
-### 1. Downloaden via HACS
+### 1. Downloaden
+
+Vereist Home Assistant 2026.3 of nieuwer.
+
+**Home Assistant 2026.11 of nieuwer** heeft de Marketplace ingebouwd (Instellingen → Marketplace):
+
+[![Open deze repository in de Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=DannyOosterveer&repository=ha-ere-report&category=integration)
+
+**Oudere versies** gebruiken HACS:
 
 [![Open deze repository in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=DannyOosterveer&repository=ha-ere-report&category=integration)
 
-Klik op de knop. HACS opent deze repository in je eigen Home Assistant. Kies **Downloaden** en
-herstart Home Assistant.
+Klik op de knop; de repository opent in je eigen Home Assistant. Kies **Downloaden** en herstart
+Home Assistant.
 
 <details>
 <summary>Werkt de knop niet?</summary>
