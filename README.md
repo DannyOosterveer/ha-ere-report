@@ -69,9 +69,10 @@ Ga in HACS naar het menu (⋮) → **Aangepaste repositories**. Vul
 Klik op de knop, of ga naar Instellingen → Apparaten & diensten → Integratie toevoegen →
 "ERE Charging Report".
 
-Kies daarna de sensor met de meterstand van je laadpaal. De keuzelijst toont eerst alleen sensoren
-die op een laadpaalmeter lijken. Staat jouw sensor er niet bij, vink dan "Alle energiesensoren
-tonen" aan.
+Kies daarna de sensor met de meterstand van je laadpaal. De lijst toont sensoren die op een
+laadpuntmeter lijken, ook losse kWh-meters (zoals een HomeWizard) met "auto", "car" of "ev" in de
+naam. Staat jouw sensor er niet bij, kies dan "Andere sensor kiezen…" en daarna de sensor uit alle
+energiesensoren.
 
 In de volgende stap kun je je naam, adres, EAN-code en de gegevens van je laadpaal invullen. Dat
 is allemaal optioneel: wat je leeg laat, komt niet op het rapport, en je kunt het later aanvullen

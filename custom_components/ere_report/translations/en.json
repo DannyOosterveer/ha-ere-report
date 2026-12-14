@@ -3,11 +3,10 @@
     "step": {
       "user": {
         "title": "Charge point",
-        "description": "Pick the sensor that holds the cumulative kWh meter reading of your charge point. For ERE this must be the MID-certified meter built into the charger. Sensors that look like a charger meter are listed first ({candidates} found); tick the box to choose from all energy sensors.",
+        "description": "Name the charge point and pick the sensor that holds the cumulative kWh meter reading. For ERE this must be the charge point's MID-certified meter. The list shows sensors that look like a charger meter; if yours is missing, pick “Choose another sensor…”.",
         "data": {
           "name": "Name of the charge point",
-          "energy_entity": "Meter reading sensor (kWh)",
-          "show_all": "Show all energy sensors"
+          "energy_entity": "Meter reading sensor (kWh)"
         }
       },
       "details": {
@@ -29,11 +28,17 @@
           "charger_serial": "Shown on the charger's rating plate or in the manufacturer's app.",
           "push_targets": "These phones get a notification when the quarterly report has been created automatically. Tap it to download. Only administrators' phones are listed, because only they can open the reports."
         }
+      },
+      "sensor": {
+        "title": "Another sensor",
+        "description": "Pick the sensor with your charge point's cumulative kWh meter reading from all energy sensors.",
+        "data": {
+          "energy_entity": "Meter reading sensor (kWh)"
+        }
       }
     },
     "error": {
-      "invalid_ean": "An EAN code has 18 digits.",
-      "select_entity": "Pick a sensor."
+      "invalid_ean": "An EAN code has 18 digits."
     },
     "abort": {
       "already_configured": "This sensor is already set up."
@@ -131,6 +136,11 @@
       "options": {
         "nl": "Dutch",
         "en": "English"
+      }
+    },
+    "energy_entity": {
+      "options": {
+        "other_sensor": "Choose another sensor…"
       }
     }
   }

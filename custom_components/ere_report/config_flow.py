@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -85,14 +86,21 @@ CHARGER_KEYWORDS = (
     "zappi",
     "socket",
 )
+# Short words match whole words only: "ev" must not match "level" or "Eve".
+CHARGER_WORDS = {"ev", "auto", "car"}
 ENERGY_UNITS = {"Wh", "kWh", "MWh"}
-CONF_SHOW_ALL = "show_all"
+OTHER_SENSOR = "other_sensor"
 
 
-def _charger_meter_candidates(hass: HomeAssistant) -> list[str]:
-    """Cumulative energy sensors that look like an EV charger's meter."""
+def _charger_meter_candidates(hass: HomeAssistant) -> dict[str, str]:
+    """Cumulative energy sensors that look like an EV charger's meter.
+
+    Besides sensors of charger integrations and names with charger words,
+    stand-alone kWh meters count when their name ties them to the car
+    ("auto", "car", "ev"), like a HomeWizard meter on the charger's group.
+    """
     registry = er.async_get(hass)
-    candidates = []
+    candidates = {}
     for state in hass.states.async_all("sensor"):
         attrs = state.attributes
         if (
@@ -103,25 +111,37 @@ def _charger_meter_candidates(hass: HomeAssistant) -> list[str]:
             continue
         entry = registry.async_get(state.entity_id)
         haystack = f"{state.entity_id} {state.name}".lower()
-        if (entry and entry.platform in CHARGER_PLATFORMS) or any(
-            keyword in haystack for keyword in CHARGER_KEYWORDS
+        words = set(re.split(r"[^a-z0-9]+", haystack))
+        if (
+            (entry and entry.platform in CHARGER_PLATFORMS)
+            or any(keyword in haystack for keyword in CHARGER_KEYWORDS)
+            or words & CHARGER_WORDS
         ):
-            candidates.append(state.entity_id)
-    return sorted(candidates)
+            candidates[state.entity_id] = state.name
+    return dict(sorted(candidates.items()))
 
 
-def _user_schema(candidates: list[str], show_all: bool) -> vol.Schema:
-    if candidates and not show_all:
-        config = selector.EntitySelectorConfig(include_entities=candidates)
-    else:
-        config = selector.EntitySelectorConfig(domain="sensor", device_class="energy")
-    schema: dict[Any, Any] = {
-        vol.Required(CONF_NAME): selector.TextSelector(),
-        vol.Optional(CONF_ENERGY_ENTITY): selector.EntitySelector(config),
-    }
+def _user_schema(candidates: dict[str, str]) -> vol.Schema:
+    """Name plus the sensor: a shortlist with an escape to every energy sensor."""
+    schema: dict[Any, Any] = {vol.Required(CONF_NAME): selector.TextSelector()}
     if candidates:
-        schema[vol.Optional(CONF_SHOW_ALL, default=show_all)] = (
-            selector.BooleanSelector()
+        options = [
+            selector.SelectOptionDict(value=entity_id, label=f"{name} ({entity_id})")
+            for entity_id, name in candidates.items()
+        ]
+        options.append(
+            selector.SelectOptionDict(value=OTHER_SENSOR, label=OTHER_SENSOR)
+        )
+        schema[vol.Required(CONF_ENERGY_ENTITY)] = selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=options,
+                translation_key="energy_entity",
+                mode=selector.SelectSelectorMode.LIST,
+            )
+        )
+    else:
+        schema[vol.Required(CONF_ENERGY_ENTITY)] = selector.EntitySelector(
+            selector.EntitySelectorConfig(domain="sensor", device_class="energy")
         )
     return vol.Schema(schema)
 
@@ -218,7 +238,6 @@ class EreReportConfigFlow(ConfigFlow, domain=DOMAIN):
 
     def __init__(self) -> None:
         self._data: dict[str, Any] = {}
-        self._shown_all = False
 
     @staticmethod
     @callback
@@ -230,25 +249,40 @@ class EreReportConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         candidates = _charger_meter_candidates(self.hass)
-        show_all = bool(user_input and user_input.get(CONF_SHOW_ALL))
         if user_input is not None:
-            if show_all and not self._shown_all:
-                # Switch from the shortlist to every energy sensor.
-                self._shown_all = True
-            elif not user_input.get(CONF_ENERGY_ENTITY):
-                errors[CONF_ENERGY_ENTITY] = "select_entity"
-            else:
-                await self.async_set_unique_id(user_input[CONF_ENERGY_ENTITY])
-                self._abort_if_unique_id_configured()
-                self._data = user_input
-                return await self.async_step_details()
+            self._data = user_input
+            if user_input[CONF_ENERGY_ENTITY] == OTHER_SENSOR:
+                return await self.async_step_sensor()
+            await self.async_set_unique_id(user_input[CONF_ENERGY_ENTITY])
+            self._abort_if_unique_id_configured()
+            return await self.async_step_details()
         return self.async_show_form(
             step_id="user",
-            data_schema=self.add_suggested_values_to_schema(
-                _user_schema(candidates, show_all=show_all), user_input
-            ),
+            data_schema=_user_schema(candidates),
             errors=errors,
             description_placeholders={"candidates": str(len(candidates))},
+        )
+
+    async def async_step_sensor(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Pick from every energy sensor, for meters the shortlist missed."""
+        if user_input is not None:
+            self._data[CONF_ENERGY_ENTITY] = user_input[CONF_ENERGY_ENTITY]
+            await self.async_set_unique_id(user_input[CONF_ENERGY_ENTITY])
+            self._abort_if_unique_id_configured()
+            return await self.async_step_details()
+        return self.async_show_form(
+            step_id="sensor",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_ENERGY_ENTITY): selector.EntitySelector(
+                        selector.EntitySelectorConfig(
+                            domain="sensor", device_class="energy"
+                        )
+                    )
+                }
+            ),
         )
 
     async def async_step_details(

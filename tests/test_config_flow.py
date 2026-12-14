@@ -7,7 +7,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.ere_report.config_flow import CONF_SHOW_ALL
+from custom_components.ere_report.config_flow import OTHER_SENSOR
 from custom_components.ere_report.const import (
     CONF_CHARGER_BRAND,
     CONF_CHARGER_MODEL,
@@ -108,7 +108,15 @@ async def test_charger_meters_are_shortlisted(
     hass.states.async_set(
         "sensor.wallbox_energy", "5", {**attrs, "unit_of_measurement": "Wh"}
     )
+    # A stand-alone kWh meter tied to the car by name (GitHub issue #1).
+    hass.states.async_set(
+        "sensor.oprit_kwh_meter_auto_energie_import",
+        "7",
+        {**attrs, "friendly_name": "KWh Meter Auto Energie import"},
+    )
     hass.states.async_set("sensor.p1_energy_import", "900", attrs)
+    # "ev" must match whole words only: no match on "level".
+    hass.states.async_set("sensor.water_level_energy", "1", attrs)
     hass.states.async_set(
         "sensor.laadpaal_power", "3", {**attrs, "state_class": "measurement"}
     )
@@ -116,31 +124,51 @@ async def test_charger_meters_are_shortlisted(
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_USER}
     )
-    entity_selector = result["data_schema"].schema[CONF_ENERGY_ENTITY]
-    assert entity_selector.config["include_entities"] == [
+    options = result["data_schema"].schema[CONF_ENERGY_ENTITY].config["options"]
+    assert [o["value"] for o in options] == [
         "sensor.ace_meter_reading",
+        "sensor.oprit_kwh_meter_auto_energie_import",
         "sensor.wallbox_energy",
+        OTHER_SENSOR,
     ]
-    assert CONF_SHOW_ALL in {str(key) for key in result["data_schema"].schema}
-
-    # Asking for every energy sensor shows the form again with the wide filter.
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_NAME: "Laadpaal", CONF_SHOW_ALL: True}
-    )
-    assert result["type"] is FlowResultType.FORM
-    entity_selector = result["data_schema"].schema[CONF_ENERGY_ENTITY]
-    assert entity_selector.config["device_class"] == ["energy"]
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_NAME: "Laadpaal", CONF_SHOW_ALL: True}
-    )
-    assert result["errors"] == {CONF_ENERGY_ENTITY: "select_entity"}
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
-        {CONF_NAME: "Laadpaal", CONF_ENERGY_ENTITY: "sensor.p1_energy_import"},
+        {CONF_NAME: "Laadpaal", CONF_ENERGY_ENTITY: "sensor.ace_meter_reading"},
     )
     assert result["step_id"] == "details"
+
+
+async def test_other_sensor_opens_the_full_list(
+    recorder_mock, hass: HomeAssistant
+) -> None:
+    attrs = {
+        "device_class": "energy",
+        "state_class": "total_increasing",
+        "unit_of_measurement": "kWh",
+    }
+    hass.states.async_set("sensor.laadpaal_meter", "100", attrs)
+    hass.states.async_set("sensor.p1_energy_import", "900", attrs)
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_NAME: "Laadpaal", CONF_ENERGY_ENTITY: OTHER_SENSOR}
+    )
+    assert result["step_id"] == "sensor"
+    schema = result["data_schema"].schema
+    assert schema[CONF_ENERGY_ENTITY].config["device_class"] == ["energy"]
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_ENERGY_ENTITY: "sensor.p1_energy_import"}
+    )
+    assert result["step_id"] == "details"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == {CONF_ENERGY_ENTITY: "sensor.p1_energy_import"}
+    assert result["title"] == "Laadpaal"
 
 
 async def test_without_candidates_all_energy_sensors_are_offered(
@@ -151,7 +179,6 @@ async def test_without_candidates_all_energy_sensors_are_offered(
     )
     schema = result["data_schema"].schema
     assert schema[CONF_ENERGY_ENTITY].config["device_class"] == ["energy"]
-    assert CONF_SHOW_ALL not in {str(key) for key in schema}
 
 
 async def test_details_are_prefilled_from_the_charger(

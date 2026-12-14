@@ -3,11 +3,10 @@
     "step": {
       "user": {
         "title": "Laadpunt",
-        "description": "Kies de sensor met de oplopende kWh-meterstand van je laadpunt. Voor ERE moet dit de MID-gecertificeerde meter in de laadpaal zelf zijn. Sensoren die op een laadpaalmeter lijken staan vooraan ({candidates} gevonden); vink het hokje aan om uit alle energiesensoren te kiezen.",
+        "description": "Geef het laadpunt een naam en kies de sensor met de oplopende kWh-meterstand. Voor ERE moet dit de MID-gecertificeerde meter van het laadpunt zijn. De lijst toont sensoren die op een laadpuntmeter lijken; staat de jouwe er niet bij, kies dan „Andere sensor kiezen…”.",
         "data": {
           "name": "Naam van het laadpunt",
-          "energy_entity": "Sensor met de meterstand (kWh)",
-          "show_all": "Alle energiesensoren tonen"
+          "energy_entity": "Sensor met de meterstand (kWh)"
         }
       },
       "details": {
@@ -29,11 +28,17 @@
           "charger_serial": "Staat op het typeplaatje van de laadpaal of in de app van de fabrikant.",
           "push_targets": "Je krijgt een melding op deze telefoons als het kwartaalrapport automatisch is gemaakt. Tik erop om het te downloaden. Alleen telefoons van beheerders staan in de lijst, omdat alleen zij de rapporten kunnen openen."
         }
+      },
+      "sensor": {
+        "title": "Andere sensor",
+        "description": "Kies de sensor met de oplopende kWh-meterstand van je laadpunt uit alle energiesensoren.",
+        "data": {
+          "energy_entity": "Sensor met de meterstand (kWh)"
+        }
       }
     },
     "error": {
-      "invalid_ean": "Een EAN-code heeft 18 cijfers.",
-      "select_entity": "Kies een sensor."
+      "invalid_ean": "Een EAN-code heeft 18 cijfers."
     },
     "abort": {
       "already_configured": "Deze sensor is al ingesteld."
@@ -131,6 +136,11 @@
       "options": {
         "nl": "Nederlands",
         "en": "Engels"
+      }
+    },
+    "energy_entity": {
+      "options": {
+        "other_sensor": "Andere sensor kiezen…"
       }
     }
   }
